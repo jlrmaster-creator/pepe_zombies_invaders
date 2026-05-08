@@ -107,7 +107,7 @@ canvas {
   <div class="zombie-info">
     <span class="s">&#9733; Peque&ntilde;o: r&aacute;pido, 1 hit</span><br>
     <span class="l">&#9733; Grande: lento, 3 hits</span><br>
-    &#9733; Salta o dispara para sobrevivir
+    &#9733; Salta para esquivar, dispara para eliminar
   </div>
 </div>
 
@@ -147,12 +147,12 @@ const G = {
   GROUND_RATIO: 0.78,
   PLAYER_FIXED_X: 0.15,
   PLAYER_W: 36, PLAYER_H: 54,
-  JUMP_VEL: -620,
+  JUMP_VEL: -720,
   BULLET_SPEED: 900,
   BULLET_W: 8, BULLET_H: 4,
   FIRE_RATE: 0.25,
-  SMALL_Z_W: 32, SMALL_Z_H: 46,
-  LARGE_Z_W: 48, LARGE_Z_H: 70,
+  SMALL_Z_W: 28, SMALL_Z_H: 38,
+  LARGE_Z_W: 40, LARGE_Z_H: 56,
   SMALL_Z_SPEED: 120,
   LARGE_Z_SPEED: 60,
   SMALL_Z_HP: 1,
@@ -360,8 +360,6 @@ function update(dt) {
     level++;
     levelTime = 0;
   }
-
-  score += G.SURVIVAL_SCORE * dt;
 
   const gy = groundY();
   const px = playerX();
@@ -585,6 +583,7 @@ function render() {
   }
 
   // Zombies
+  const useImg = playerImg.complete && playerImg.naturalWidth > 0;
   for (const z of zombies) {
     if (z.state === 'spawning') continue;
     if (z.state === 'dead') {
@@ -595,49 +594,54 @@ function render() {
       continue;
     }
     const isLarge = z.type === 'large';
-    const baseColor = isLarge ? '#ff6600' : '#66ff66';
+    const tintColor = isLarge ? 'rgba(255,100,0,0.45)' : 'rgba(0,255,100,0.5)';
     const flashColor = '#ffffff';
+    const headH = isLarge ? 18 : 13;
+    const totalH = z.h + headH;
 
-    ctx.shadowColor = baseColor;
-    ctx.shadowBlur = z.hitFlash > 0 ? 20 : 8;
+    ctx.shadowColor = isLarge ? '#ff6600' : '#66ff66';
+    ctx.shadowBlur = z.hitFlash > 0 ? 20 : 10;
 
-    // Body
-    const col = z.hitFlash > 0 ? flashColor : baseColor;
-    ctx.fillStyle = col;
-    ctx.fillRect(z.x, z.y, z.w, z.h);
-
-    // Head (rounded top)
-    ctx.fillRect(z.x + 2, z.y - (isLarge ? 12 : 8), z.w - 4, (isLarge ? 16 : 12));
-
-    // Eyes
-    ctx.fillStyle = '#ff0000';
-    ctx.shadowColor = '#ff0000';
-    ctx.shadowBlur = 6;
-    ctx.fillRect(z.x + z.w * 0.2, z.y - (isLarge ? 8 : 5), 5, 4);
-    ctx.fillRect(z.x + z.w * 0.6, z.y - (isLarge ? 8 : 5), 5, 4);
+    if (useImg && z.hitFlash <= 0) {
+      ctx.drawImage(playerImg, z.x, z.y - headH, z.w, totalH);
+      ctx.globalCompositeOperation = 'multiply';
+      ctx.fillStyle = tintColor;
+      ctx.fillRect(z.x, z.y - headH, z.w, totalH);
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ff0000';
+      ctx.shadowColor = '#ff0000';
+      ctx.shadowBlur = 8;
+      ctx.fillRect(z.x + z.w * 0.2, z.y - headH + 3, 5, 4);
+      ctx.fillRect(z.x + z.w * 0.6, z.y - headH + 3, 5, 4);
+    } else {
+      const col = z.hitFlash > 0 ? flashColor : (isLarge ? '#ff6600' : '#66ff66');
+      ctx.fillStyle = col;
+      ctx.fillRect(z.x, z.y, z.w, z.h);
+      ctx.fillRect(z.x + 2, z.y - headH, z.w - 4, headH);
+      ctx.fillStyle = '#ff0000';
+      ctx.shadowColor = '#ff0000';
+      ctx.shadowBlur = 6;
+      ctx.fillRect(z.x + z.w * 0.2, z.y - headH + 4, 5, 4);
+      ctx.fillRect(z.x + z.w * 0.6, z.y - headH + 4, 5, 4);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 4;
+      const armLen = isLarge ? 6 : 4;
+      ctx.fillRect(z.x - armLen, z.y + 8, armLen, 12);
+      ctx.fillRect(z.x + z.w, z.y + 8, armLen, 12);
+    }
     ctx.shadowBlur = 0;
 
-    // Arms
-    ctx.fillStyle = col;
-    ctx.shadowColor = baseColor;
-    ctx.shadowBlur = 4;
-    if (isLarge) {
-      ctx.fillRect(z.x - 6, z.y + 10, 6, 14);
-      ctx.fillRect(z.x + z.w, z.y + 10, 6, 14);
-    } else {
-      ctx.fillRect(z.x - 4, z.y + 8, 4, 10);
-      ctx.fillRect(z.x + z.w, z.y + 8, 4, 10);
-    }
-
-    // HP bar (for large zombies)
     if (isLarge && z.hp < z.maxHp) {
-      const bw = z.w;
       ctx.fillStyle = 'rgba(0,0,0,0.6)';
-      ctx.fillRect(z.x, z.y - 18, bw, 4);
+      ctx.fillRect(z.x, z.y - headH - 6, z.w, 4);
       ctx.fillStyle = '#ff0000';
-      ctx.fillRect(z.x, z.y - 18, bw * (z.hp / z.maxHp), 4);
+      ctx.fillRect(z.x, z.y - headH - 6, z.w * (z.hp / z.maxHp), 4);
     }
   }
+  ctx.globalCompositeOperation = 'source-over';
   ctx.shadowBlur = 0;
 
   // Bullets
