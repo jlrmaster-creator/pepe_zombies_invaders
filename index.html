@@ -322,7 +322,7 @@ function spawnZombie() {
   const x = canvas.width + w + Math.random() * 200;
   const gy = groundY();
   zombies.push({
-    x, y: gy + h, w, h,
+    x, y: gy, w, h,
     vy: 0,
     speed, hp, maxHp: hp, type,
     state: 'spawning',
@@ -442,7 +442,7 @@ function update(dt) {
 
     if (z.state === 'spawning') {
       const gy2 = groundY();
-      z.y = gy2 + z.h;
+      z.y = gy2;
       if (z.x < px + 300) {
         z.state = 'emerging';
         z.emergeTimer = 0;
@@ -455,10 +455,10 @@ function update(dt) {
       const progress = Math.min(1, z.emergeTimer / z.emergeDuration);
       const ease = 1 - Math.pow(1 - progress, 2);
       const gy2 = groundY();
-      z.y = gy2 + z.h * (1 - ease);
+      z.y = gy2 - z.h * ease;
       if (progress >= 1) {
         z.state = 'active';
-        z.y = gy2;
+        z.y = gy2 - z.h;
       }
     }
 
