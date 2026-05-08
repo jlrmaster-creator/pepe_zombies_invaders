@@ -23,6 +23,7 @@ Sobrevive el mayor tiempo posible. Esquiva o dispara a los zombies que salen del
 
 ### Puntuación
 
+- +15 por esquivar un zombie saltando
 - +10 por zombie pequeño eliminado
 - +25 por zombie grande eliminado
 
